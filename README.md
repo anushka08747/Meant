@@ -307,5 +307,3 @@ Built with:
 - [pytest](https://pytest.org), [HTTPX](https://www.python-httpx.org) and [Playwright](https://playwright.dev) - Testing
 - [TORGO](https://www.cs.toronto.edu/~complingweb/data/TORGO/torgo.html) - Evaluation recordings
 - [Claude Code](https://claude.com/claude-code) by Anthropic - AI coding tool, used to write the code, tests and documentation
-
-The look and screen flow of the app follow Second Voice, and the homepage layout follows Gatecheck. We did not use code from either project.
