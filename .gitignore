@@ -1,0 +1,22 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Audio and datasets must never be committed
+data/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.webm
+*.flac
+
+# Model weights
+models/
+*.bin
+*.pt
+*.safetensors
+
+eval/manifest.csv

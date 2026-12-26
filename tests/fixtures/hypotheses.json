@@ -1,0 +1,134 @@
+{
+  "medicine": {
+    "texts": [
+      "I need my medicine from the kitchen.",
+      "I need my medicine from the kitchen.",
+      "I need my machine from the kitchen.",
+      "I need my medicine from the kitchen.",
+      "I need my madison from the kitchen."
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "all_agree": {
+    "texts": [
+      "I need my medicine.",
+      "I need my medicine.",
+      "I need my medicine.",
+      "I need my medicine.",
+      "I need my medicine."
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "negation": {
+    "texts": [
+      "I do not want the pills.",
+      "I do not want the pills.",
+      "I do not want the pills.",
+      "I do not want the pills.",
+      "I do want the pills."
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "number": {
+    "texts": [
+      "Take two pills.",
+      "Take two pills.",
+      "Take two pills.",
+      "Take two pills.",
+      "Take ten pills."
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "extra_word": {
+    "texts": [
+      "Call my sister.",
+      "Call my sister.",
+      "Call my sister.",
+      "Call my sister.",
+      "Call my sister, please."
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "low_probability": {
+    "texts": [
+      "Water.",
+      "Water.",
+      "Water.",
+      "Water.",
+      "Water."
+    ],
+    "base_prob": 0.2,
+    "no_speech_prob": 0.02
+  },
+  "too_unclear": {
+    "texts": [
+      "The boat is under water",
+      "Every dog can fly high",
+      "Seven green apples fell",
+      "My uncle paints old houses",
+      "Quickly jump over fences"
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "no_speech": {
+    "texts": [
+      "",
+      "thank you",
+      "thank you",
+      "thank you",
+      "thank you"
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "high_no_speech": {
+    "texts": [
+      "Thank you.",
+      "Thank you.",
+      "Thank you.",
+      "Thank you.",
+      "Thank you."
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.95
+  },
+  "adjacent": {
+    "texts": [
+      "Please bring the blue cup to me",
+      "Please bring the blue cup to me",
+      "Please bring the new cap to me",
+      "Please bring the new cap to me",
+      "Please bring the blue cup to me"
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "rambling": {
+    "texts": [
+      "Get my red coat",
+      "Get by bread boat",
+      "Get why led note",
+      "Get my red coat",
+      "Get by bed goat and then we all went down to the shops again on monday"
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  },
+  "many_gaps": {
+    "texts": [
+      "we bat then sat with hat near mat today",
+      "we cat then rat with cat near rat today",
+      "we fat then fat with fat near fat today",
+      "we bat then sat with hat near mat today",
+      "we pat then pat with pat near pat today"
+    ],
+    "base_prob": 0.9,
+    "no_speech_prob": 0.02
+  }
+}
