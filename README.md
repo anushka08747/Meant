@@ -300,7 +300,7 @@ Built with:
 - [Whisper](https://github.com/openai/whisper) `small.en` - Speech recognition model
 - [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [CTranslate2](https://github.com/OpenNMT/CTranslate2) and [PyAV](https://github.com/PyAV-Org/PyAV) - Running Whisper and reading audio
 - [Google Gemini](https://ai.google.dev) `gemini-3.5-flash-lite` through [google-genai](https://github.com/googleapis/python-genai) - Word and sentence suggestions
-- [FastAPI](https://fastapi.tiangolo.com), [Uvicorn](https://www.uvicorn.org), [Pydantic](https://docs.pydantic.dev), python-multipart and python-dotenv - Web server
+- [FastAPI](https://fastapi.tiangolo.com), [Uvicorn](https://uvicorn.dev), [Pydantic](https://docs.pydantic.dev), python-multipart and python-dotenv - Web server
 - [NumPy](https://numpy.org) - Audio data
 - Web Speech API and MediaRecorder - Speaking and recording in the browser
 - [DM Sans](https://fonts.google.com/specimen/DM+Sans) and [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) - Fonts
