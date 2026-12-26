@@ -85,3 +85,9 @@ def test_every_slot_has_one_vote_per_hypothesis(name):
     assert all(len(s.votes) == len(hypotheses) for s in slots)
     for i, hypothesis in enumerate(hypotheses):  # and no word is lost or moved
         assert [s.votes[i].text for s in slots if s.votes[i]] == hypothesis.text.split()
+
+
+def test_dropped_word_next_to_a_gap_stays_in_its_phrase():
+    texts = ["to be monitoring his language"] * 3 + ["to be moderate in his language"] * 1
+    result = find_consensus(make([*texts, "to be mother his language"]))
+    assert shape(result) == ["to be", ["monitoring", "moderate in", "mother"], "his language"]

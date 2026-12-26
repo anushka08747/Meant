@@ -7,6 +7,7 @@ in the style of ROVER. Each slot then holds one vote per transcription.
 from collections import Counter
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from itertools import groupby
 
 from app import config
 from app.normalize import is_critical, normalize_word, split_display
@@ -167,20 +168,44 @@ def _heard_options(slots: list[Slot]) -> list[Option]:
     return [Option(display[key], "heard", n) for key, n in counts.most_common()]
 
 
-def _build_segments(slots: list[Slot], locked: list[bool]) -> list[Segment]:
-    segments: list[Segment] = []
+def _label_slots(slots: list[Slot]) -> list[str]:
+    """Label each slot "locked", "uncertain", "dropped" or "attached".
+
+    A dropped slot next to an uncertain one is attached to it. Otherwise a pass
+    that heard "moderate in" could be shown as just "in". Long runs of extra
+    words are left out, since they are usually invented.
+    """
+    labels = []
+    for slot in slots:
+        if not is_locked(slot):
+            labels.append("uncertain")
+        else:
+            labels.append("dropped" if slot.top()[0] == EMPTY else "locked")
+
     start = 0
-    while start < len(slots):
-        end = start
-        while end < len(slots) and locked[end] == locked[start]:
-            end += 1
-        run, name = slots[start:end], f"s{len(segments)}"
-        if locked[start]:
+    for label, run in groupby(list(labels)):
+        end = start + len(list(run))
+        neighbours = labels[max(start - 1, 0) : start] + labels[end : end + 1]
+        if (
+            label == "dropped"
+            and end - start <= config.MAX_ATTACHED_SLOTS
+            and "uncertain" in neighbours
+        ):
+            labels[start:end] = ["attached"] * (end - start)
+        start = end
+    return labels
+
+
+def _build_segments(slots: list[Slot], labels: list[str]) -> list[Segment]:
+    kept = [(s, label == "locked") for s, label in zip(slots, labels) if label != "dropped"]
+    segments: list[Segment] = []
+    for locked, group in groupby(kept, key=lambda pair: pair[1]):
+        run, name = [slot for slot, _ in group], f"s{len(segments)}"
+        if locked:
             words = [_display(s, s.top()[0]) for s in run]
             segments.append(Segment(name, "locked", words=words))
         else:
             segments.append(Segment(name, "uncertain", options=_heard_options(run)))
-        start = end
     return segments
 
 
@@ -190,20 +215,18 @@ def find_consensus(hypotheses: list[Hypothesis]) -> Consensus:
     if not base_length or base.no_speech_prob > config.NO_SPEECH_THRESHOLD:
         return Consensus("repeat", "no_speech")
 
-    slots, locked = [], []
-    for slot in build_slots(hypotheses):
-        slot_locked = is_locked(slot)
-        if slot_locked and slot.top()[0] == EMPTY:
-            continue  # dropped first, so that it cannot dilute the share below
-        slots.append(slot)
-        locked.append(slot_locked)
-    if not slots:
+    slots = build_slots(hypotheses)
+    labels = _label_slots(slots)
+    # Dropped and attached slots do not count, so they cannot dilute the share.
+    counts = Counter(labels)
+    size = counts["locked"] + counts["uncertain"]
+    if not size:
         return Consensus("repeat", "no_speech")
 
-    segments = _build_segments(slots, locked)
+    segments = _build_segments(slots, labels)
     uncertain = sum(s.type == "uncertain" for s in segments)
-    share = locked.count(False) / len(slots)
-    long_enough = min(base_length, len(slots)) > config.SHORT_UTTERANCE_WORDS
+    share = counts["uncertain"] / size
+    long_enough = min(base_length, size) > config.SHORT_UTTERANCE_WORDS
     if uncertain > config.MAX_UNCERTAIN_SEGMENTS or (
         long_enough and share > config.MAX_UNCERTAIN_SHARE
     ):
