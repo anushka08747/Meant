@@ -60,6 +60,10 @@ def browser():
         chrome.close()
 
 
+def past_welcome(page):
+    page.get_by_role("button", name="Skip, I've done this before").click()
+
+
 @pytest.fixture
 def page(server, browser):
     page = browser.new_page(viewport={"width": 375, "height": 760})
@@ -70,6 +74,7 @@ def page(server, browser):
     page.add_init_script(FAKE_SPEECH)
     page.add_init_script("localStorage.meant ??= JSON.stringify({setupDone: true})")
     page.goto(server + "app.html")
+    past_welcome(page)
     yield page
     width = page.evaluate("document.documentElement.scrollWidth")
     page.close()
@@ -174,6 +179,7 @@ def test_words_can_be_changed_and_removed(page):
 def test_removing_every_word_leaves_nothing_to_speak(page):
     page.evaluate("localStorage.meant = JSON.stringify({setupDone: true, book: [{kind: 'phrases', text: 'Hello'}]})")
     page.reload()
+    past_welcome(page)
     tap(page, "Book · 1")
     tap(page, "Use Hello")
     tap(page, "Change a word")
@@ -241,6 +247,7 @@ def with_gemini(page, sentences):
 
     page.route("**/api/sentences", reply)
     page.reload()
+    past_welcome(page)
     expect(page.locator("#live-pill")).to_have_text("LIVE | Gemini 3.5 Flash Lite")
     return sent
 
@@ -313,18 +320,44 @@ def test_book_place_and_clearing(page):
     assert page.evaluate("localStorage.getItem('meant')") is None
 
 
-def test_first_visit_setup(page):
-    page.add_init_script("localStorage.meant = '{}'")
-    page.reload()
-    heading(page, "Colours that are easy on you.")
-    page.locator(".choice", has_text="Daylight").click()
+READY = "Let's get you ready to speak."
+
+
+def test_open_meant_goes_through_setup_to_recording(page, server):
+    page.add_init_script("if (!sessionStorage.fresh) { sessionStorage.fresh = 1; localStorage.meant = '{}'; }")
+    page.goto(server)
+    page.get_by_role("link", name="Open Meant").first.click()
+    heading(page, READY)
     assert page.evaluate("document.documentElement.dataset.look") == "daylight"
+    assert page.get_by_role("button", name="Skip, I've done this before").count() == 0
+    assert page.evaluate(CONTRAST) == {"low": [], "small": []}
+    tap(page, "Get started")
+    heading(page, "Colours that are easy on you.")
+    expect(page.locator(".choice[aria-pressed=true]")).to_contain_text("Daylight")
+    tap(page, "Back")
+    heading(page, READY)
+    tap(page, "Get started")
+    page.locator(".choice", has_text="Dusk").click()
+    assert page.evaluate("document.documentElement.dataset.look") == "dusk"
     tap(page, "Next: your voice")
     page.locator(".choice", has_text="Test").click()
     assert spoken(page) == ["Hello. This is how I sound."]
-    tap(page, "Next: your book")
+    tap(page, "Next: your phrasebook")
+    heading(page, "Tell it about you, in your own words.")
     tap(page, "Start speaking")
     heading(page, IDLE)
+    # Next time it opens at the same page, with the choices kept and a way past setup.
+    page.reload()
+    heading(page, READY)
+    assert page.evaluate("document.documentElement.dataset.look") == "dusk"
+    tap(page, "Skip, I've done this before")
+    heading(page, IDLE)
+
+
+def test_colours_saved_by_the_old_version_become_light(page):
+    page.evaluate("localStorage.meant = JSON.stringify({setupDone: true, look: 'dusk'})")
+    page.reload()
+    assert page.evaluate("document.documentElement.dataset.look") == "daylight"
 
 
 @pytest.fixture
@@ -378,8 +411,9 @@ CONTRAST = """() => {
 
 @pytest.mark.parametrize("look", ["dusk", "contrast", "daylight"])
 def test_text_contrast_and_target_size(page, look):
-    page.evaluate("l => { localStorage.meant = JSON.stringify({setupDone: true, look: l, context: 'Home', book: [{kind: 'phrases', text: 'Hi'}]}) }", look)
+    page.evaluate("l => { localStorage.meant = JSON.stringify({setupDone: true, colours: l, context: 'Home', book: [{kind: 'phrases', text: 'Hi'}]}) }", look)
     page.reload()
+    past_welcome(page)
     assert page.evaluate("document.documentElement.dataset.look") == look
     clean = {"low": [], "small": []}
     assert page.evaluate(CONTRAST) == clean
@@ -413,5 +447,5 @@ def test_homepage(page, server, width):
     heading(page, "Hear it work on real speech.")
     page.goto(server)
     page.get_by_role("link", name="Open Meant").first.click()
-    heading(page, IDLE)
+    heading(page, READY)
     page.set_viewport_size({"width": 375, "height": 760})

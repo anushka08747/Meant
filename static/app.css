@@ -125,6 +125,14 @@ summary::after { content: "Show"; color: var(--soft); }
 details[open] summary::after { content: "Hide"; }
 details ol { padding: 0 1.4rem 1.2rem 2.8rem; font: 400 1.2rem/1.7 var(--serif); }
 
+/* Get started */
+.badge { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: 50%; background-image: linear-gradient(150deg, var(--clay-top), var(--clay-low)); }
+.badge .bars { height: 2.4rem; color: var(--on-clay); }
+.steps { width: 100%; padding: 0; list-style: none; display: grid; gap: 0.8rem; }
+.steps li { display: flex; align-items: center; gap: 1.15rem; padding: 0.9rem 1.35rem; }
+.steps b { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border: 1px solid var(--tint-line); border-radius: 50%; background: var(--tint); color: var(--clay); font-weight: 600; }
+.steps strong { display: block; font-size: 1.125rem; font-weight: 600; }
+
 /* Setup rows and the phrase book */
 .choice { display: flex; align-items: center; gap: 1.15rem; min-height: 96px; padding: 1rem 1.35rem; }
 .choice[aria-pressed="true"] { border: 2px solid var(--clay); }

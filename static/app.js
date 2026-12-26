@@ -5,20 +5,20 @@
   const MAX_SECONDS = 29; // the server accepts slightly more
   const PLACES = ["Family", "Home", "Doctor", "Shop"];
   const LOOKS = [
+    ["daylight", "Daylight", "Light and warm", ["#fffdfb", "#96402d", "#211b18", "#5d534c"]],
     ["dusk", "Dusk", "Warm and dark, with low glare", ["#111", "#dd937f", "#efe9e4", "#b0a8a2"]],
     ["contrast", "High contrast", "The easiest to read", ["#000", "#ffb59f", "#fff", "#fff"]],
-    ["daylight", "Daylight", "For bright rooms and outdoors", ["#fffdfb", "#96402d", "#211b18", "#5d534c"]],
   ];
   const $ = (id) => document.getElementById(id);
   const stage = $("stage");
   const plain = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, "").replace(/\s+/g, " ").trim();
 
   // ---- Saved data, kept in this browser only ----
-  const defaults = () => ({ look: "dusk", large: false, voice: "", onlineVoices: false, context: "", book: [], learned: [], setupDone: false });
+  const defaults = () => ({ colours: "daylight", large: false, voice: "", onlineVoices: false, context: "", book: [], learned: [], setupDone: false });
   function load() {
     try {
       const data = { ...defaults(), ...JSON.parse(localStorage.getItem("meant") || "{}") };
-      if (!LOOKS.some(([id]) => id === data.look)) data.look = "dusk";
+      if (!LOOKS.some(([id]) => id === data.colours)) data.colours = "daylight";
       data.book = Array.isArray(data.book) ? data.book.filter((b) => typeof b?.text === "string") : [];
       data.learned = Array.isArray(data.learned) ? data.learned.filter((c) => typeof c?.heard === "string" && typeof c?.meant === "string") : [];
       return data;
@@ -26,7 +26,7 @@
   }
   let saved = load();
   function applyLook() {
-    document.documentElement.dataset.look = saved.look;
+    document.documentElement.dataset.look = saved.colours;
     document.documentElement.dataset.size = saved.large ? "large" : "";
   }
   function save(changes) {
@@ -64,7 +64,7 @@
     clip: null,       // set for a TORGO clip
   });
   const state = {
-    screen: location.hash === "#clips" ? "clips" : saved.setupDone ? "idle" : "setup",
+    screen: location.hash === "#clips" ? "clips" : "welcome",
     step: 0, turn: newTurn(), gemini: "", asrReady: true, clips: null, noted: "", playing: -1, learnedNow: false,
   };
   let drawn = "";
@@ -395,10 +395,10 @@
     return [input, btn("Use an audio file", () => input.click(), "bare")];
   }
   const lookRows = () => h("div", { class: "stack" }, LOOKS.map(([id, name, about, [ground, ...colours]]) =>
-    h("button", { type: "button", class: "card tap choice", "aria-pressed": String(saved.look === id), onclick: () => { save({ look: id }); render(); } },
+    h("button", { type: "button", class: "card tap choice", "aria-pressed": String(saved.colours === id), onclick: () => { save({ colours: id }); render(); } },
       h("span", { class: "swatch", style: { background: ground } }, colours.map((c, n) => h("i", { style: { background: c, height: `${[2, 1.35, 0.6][n]}rem` } }))),
       h("span", {}, h("strong", {}, name), h("span", { class: "soft" }, about)),
-      saved.look === id && h("span", { class: "check" }, icon("check")))));
+      saved.colours === id && h("span", { class: "check" }, icon("check")))));
   function voiceRows() {
     const list = voices();
     const current = pickVoice();
@@ -451,10 +451,21 @@
     try { localStorage.removeItem("meant"); } catch { /* storage is blocked */ }
     saved = defaults();
     applyLook();
-    home();
+    go("welcome", { turn: newTurn() });
   }
 
   const screens = {
+    welcome: () => [
+      h("header", { class: "top" }, h("a", { class: "logo", href: "index.html" }, "Meant")),
+      h("div", { class: "centre" },
+        h("span", { class: "badge" }, bars([40, 75, 100, 75, 40])),
+        title("Let's get you ready", "to speak."),
+        h("p", { class: "soft" }, "Three quick steps. You can change everything later."),
+        h("ol", { class: "steps" }, [["Colours", "Pick what is easy on your eyes"], ["Voice", "Choose who speaks for you"], ["Phrasebook", "Add names and phrases you use"]]
+          .map(([name, about], n) => h("li", { class: "card" }, h("b", { "aria-hidden": "true" }, n + 1), h("span", {}, h("strong", {}, name), h("span", { class: "soft" }, about)))))),
+      h("div", { class: "stack last" }, btn("Get started", () => go("setup", { step: 0, noted: "" }), "main"),
+        saved.setupDone && btn("Skip, I've done this before", home, "bare")),
+    ],
     setup() {
       const last = state.step === 2;
       const finish = () => { save({ setupDone: true }); home(); };
@@ -466,11 +477,11 @@
       ];
       return [
         h("div", { class: "top" }, h("span", { class: "pips", role: "img", "aria-label": `Step ${state.step + 1} of 3` }, [0, 1, 2].map((i) => h("i", { class: i === state.step ? "on" : "" }))),
-          btn(last ? "Skip for now" : "Skip", finish, "bare")),
+          h("span", { class: "soft", "aria-hidden": "true" }, `${state.step + 1} of 3`)),
         steps[state.step](),
         h("div", { class: "stack last" },
-          btn(["Next: your voice", "Next: your book", "Start speaking"][state.step], () => (last ? finish() : go("setup", { step: state.step + 1 })), "main"),
-          state.step > 0 && btn("Back", () => go("setup", { step: state.step - 1 }), "bare")),
+          btn(["Next: your voice", "Next: your phrasebook", "Start speaking"][state.step], () => (last ? finish() : go("setup", { step: state.step + 1 })), "main"),
+          btn("Back", () => (state.step ? go("setup", { step: state.step - 1 }) : go("welcome")), "bare")),
       ];
     },
     idle: () => [
@@ -533,7 +544,7 @@
       btn("Clear saved data", clearData, "bare"),
       btn("Done", home, "main last")],
     clips: () => [
-      h("header", { class: "top" }, h("a", { class: "logo", href: "index.html" }, "Meant"), btn("Use my own voice", () => { saved.setupDone ? home() : go("setup", { step: 0 }); }, "tint")),
+      h("header", { class: "top" }, h("a", { class: "logo", href: "index.html" }, "Meant"), btn("Use my own voice", () => (saved.setupDone ? home() : go("welcome")), "tint")),
       title("Hear it work", "on real speech."),
       h("p", { class: "soft" }, "Real speakers with dysarthria, from the TORGO dataset. Listen first, then run Meant to see what it hears. Every result is live, including the ones it gets wrong."),
       state.clips === null && h("p", { class: "note" }, "Loading the clips..."),
