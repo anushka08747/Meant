@@ -1,6 +1,7 @@
 """Environment settings and thresholds.
 
-Thresholds are starting values. Change them only using evaluation results.
+Thresholds were chosen on the "tune" clips with `eval/run_eval.py --tune`. Change
+them only using evaluation results.
 """
 
 import os
@@ -28,10 +29,11 @@ MAX_AUDIO_SECONDS = 30.5
 
 # Consensus
 NO_SPEECH_THRESHOLD = 0.8
-SUPPORT_THRESHOLD = 0.8
-MIN_BASE_PROB = 0.45
+SUPPORT_THRESHOLD = 1.0  # share of passes that must agree on a word
+EMPTY_SUPPORT = 0.8  # share that must hear nothing before an extra word is dropped
+MIN_BASE_PROB = 0.7
 MAX_UNCERTAIN_SEGMENTS = 2  # so a person is asked two questions at most
-MAX_UNCERTAIN_SHARE = 0.5
+MAX_UNCERTAIN_SHARE = 0.6
 SHORT_UTTERANCE_WORDS = 2
 MAX_ATTACHED_SLOTS = 2  # extra words shown as part of a neighbouring gap
 

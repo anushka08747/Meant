@@ -3,7 +3,8 @@
 Usage: python -m eval.prepare_torgo data/torgo/F.tar.bz2 data/torgo/M.tar.bz2
 
 Only head microphone audio and prompts are kept. The clips stay in data/,
-which git ignores. Check the TORGO licence before use.
+which git ignores. Check the TORGO licence before use. The clips named in
+eval/clips.txt are also written to eval/manifest.csv for eval/run_eval.py.
 """
 
 import csv
@@ -55,6 +56,24 @@ def write_index() -> dict[str, int]:
     return counts
 
 
+def write_manifest() -> int:
+    """List the evaluation clips, with their prompts and split."""
+    lines = Path("eval/clips.txt").read_text(encoding="utf-8").splitlines()
+    splits = {name: split for split, name in (x.split() for x in lines if x and x[0] != "#")}
+    with open("data/torgo/sentences.csv", newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    count = 0
+    with open("eval/manifest.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, ["path", "reference", "context", "speaker", "split"])
+        writer.writeheader()
+        for row in rows:
+            name = row["path"].removeprefix(f"{OUT.as_posix()}/").removesuffix(".wav")
+            if name in splits:
+                writer.writerow(row | {"split": splits[name]})
+                count += 1
+    return count
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -62,3 +81,4 @@ if __name__ == "__main__":
         for name, n in zip(sys.argv[1:], pool.map(extract, sys.argv[1:])):
             print(f"{name}: {n} files kept")
     print("Sentence clips per speaker:", write_index())
+    print("Clips in eval/manifest.csv:", write_manifest())

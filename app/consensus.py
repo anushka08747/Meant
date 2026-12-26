@@ -141,7 +141,7 @@ def build_slots(hypotheses: list[Hypothesis]) -> list[Slot]:
 
 def is_locked(slot: Slot) -> bool:
     top, support = slot.top()
-    if support < config.SUPPORT_THRESHOLD:
+    if support < (config.EMPTY_SUPPORT if top == EMPTY else config.SUPPORT_THRESHOLD):
         return False
     if support < 1.0 and any(is_critical(n) for n in slot.norms):
         return False
