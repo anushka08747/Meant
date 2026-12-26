@@ -91,3 +91,13 @@ def test_dropped_word_next_to_a_gap_stays_in_its_phrase():
     texts = ["to be monitoring his language"] * 3 + ["to be moderate in his language"] * 1
     result = find_consensus(make([*texts, "to be mother his language"]))
     assert shape(result) == ["to be", ["monitoring", "moderate in", "mother"], "his language"]
+
+
+def test_word_from_the_base_pass_is_never_dropped_silently():
+    result = find_consensus(make(["call my sister please"] + ["call my sister"] * 4))
+    assert shape(result) == ["call my sister", ["", "please"]]
+
+
+def test_cut_off_passes_do_not_hide_the_rest_of_the_sentence():
+    texts = ["bright sand and shimmers on the ocean"] + ["price and"] * 4
+    assert find_consensus(make(texts)).status == "repeat"

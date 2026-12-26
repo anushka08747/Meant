@@ -30,7 +30,22 @@ MAX_AUDIO_SECONDS = 30.5
 NO_SPEECH_THRESHOLD = 0.8
 SUPPORT_THRESHOLD = 0.8
 MIN_BASE_PROB = 0.45
-MAX_UNCERTAIN_SEGMENTS = 3
+MAX_UNCERTAIN_SEGMENTS = 2  # so a person is asked two questions at most
 MAX_UNCERTAIN_SHARE = 0.5
 SHORT_UTTERANCE_WORDS = 2
 MAX_ATTACHED_SLOTS = 2  # extra words shown as part of a neighbouring gap
+
+# Suggestions
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_TIMEOUT_SECONDS = 4.0  # in total, including the retry
+GEMINI_TEMPERATURE = 0.0
+MIN_SIMILARITY = 0.35
+MAX_SUGGESTIONS = 3
+MAX_OPTION_WORDS = 5
+SHOWN_OPTIONS = 2  # the rest are behind "Something else"
+MAX_SENTENCES = 2
+MAX_SENTENCE_WORDS = 60
+MAX_CONTEXT_CHARS = 200
+MAX_PHRASES = 50
+MAX_PHRASE_CHARS = 100

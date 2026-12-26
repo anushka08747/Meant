@@ -146,6 +146,8 @@ def is_locked(slot: Slot) -> bool:
     if support < 1.0 and any(is_critical(n) for n in slot.norms):
         return False
     base = slot.votes[0]
+    if base and top == EMPTY:
+        return False  # the best pass heard a word here, so do not drop it silently
     if base and base.norm == top and base.prob is not None:
         return base.prob >= config.MIN_BASE_PROB
     return True
