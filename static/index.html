@@ -1,1 +1,99 @@
-<!doctype html><title>Meant</title><p>The interface is built in Phase 4.</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meant</title>
+<meta name="description" content="A communication aid for people whose speech is hard to understand. It asks about the words it did not catch.">
+<link rel="icon" href="icon.svg">
+<script src="look.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="site">
+<a class="skip" href="#top">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="index.html"><i></i>Meant</a>
+  <a class="btn plain link" href="#how">How it works</a>
+  <a class="btn plain link" href="#promises">Our promises</a>
+  <a class="btn main" href="app.html">Open Meant</a>
+</header>
+<main id="top">
+  <section class="band hero">
+    <div>
+      <h1>Your words, not a guess.</h1>
+      <p class="lead">Meant is for people whose speech is hard to understand. Speak, and it asks about the words it didn't catch. Then it says your sentence out loud.</p>
+      <div class="row">
+        <a class="btn main" href="app.html">Start speaking</a>
+        <a class="btn" href="#how">See how it works</a>
+      </div>
+    </div>
+    <div class="demo clay" id="demo">
+      <p class="quiet">Example. Try it: which word was it?</p>
+      <p class="said" aria-live="polite">I need my <span class="gap" id="demo-gap">?</span> from the kitchen</p>
+      <div class="picks">
+        <button class="btn" type="button" aria-pressed="false">medicine</button>
+        <button class="btn" type="button" aria-pressed="false">machine</button>
+      </div>
+      <p class="note quiet" id="demo-note">Every other word was clear, so you only answer one question.</p>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <h2>Speak, check, say it</h2>
+    <p>One big button to start. Large choices after that. Take as long as you like.</p>
+    <ol class="steps">
+      <li class="clay">
+        <div class="pic well"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span></div>
+        <h3>Speak your way</h3>
+        <p class="quiet">Tap once to start and once to stop. There is nothing to hold down.</p>
+      </li>
+      <li class="clay">
+        <div class="pic well"><div class="pair"><span>medicine</span><span>machine</span></div></div>
+        <h3>Pick the unclear word</h3>
+        <p class="quiet">Two choices at a time, and two questions at most. You can also type your own word.</p>
+      </li>
+      <li class="clay">
+        <div class="pic well"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></span></div>
+        <h3>Say it out loud</h3>
+        <p class="quiet">Read the sentence, change any word, then tap Speak.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="band listens">
+    <div>
+      <h2>It listens five times</h2>
+      <p>Meant turns the same recording into text five times and compares the results. Words that stay the same are kept. Words that keep changing become a question.</p>
+      <p>If too much is unclear, it asks you to say it again.</p>
+    </div>
+    <ol class="heard clay" aria-label="Example of five transcriptions">
+      <li class="well"><span>I need my</span><span class="gap">medicine</span><span>from the kitchen</span></li>
+      <li class="well"><span>I need my</span><span class="gap">medicine</span><span>from the kitchen</span></li>
+      <li class="well"><span>I need my</span><span class="gap">machine</span><span>from the kitchen</span></li>
+      <li class="well"><span>I need my</span><span class="gap">medicine</span><span>from the kitchen</span></li>
+      <li class="well"><span>I need my</span><span class="gap">madison</span><span>from the kitchen</span></li>
+    </ol>
+  </section>
+
+  <section class="band" id="promises">
+    <h2>You always have the last word</h2>
+    <ul class="rules">
+      <li class="clay"><h3>Nothing is said until you tap Speak</h3><p>You see the whole sentence first, every time.</p></li>
+      <li class="clay"><h3>A "not" or a number is never hidden</h3><p>If it heard both "want" and "not want", or "two" and "ten", it shows you both.</p></li>
+      <li class="clay"><h3>Your recording is not saved</h3><p>It is turned into text on the computer running Meant. Only text goes to Google Gemini, which suggests words.</p></li>
+      <li class="clay"><h3>It can still be wrong</h3><p>Meant works better with milder speech differences, and only in English. It is not a medical device, so please check each sentence.</p></li>
+    </ul>
+  </section>
+
+  <section class="band">
+    <div class="call">
+      <h2>Ready when you are</h2>
+      <p>There is no account to make. Your saved phrases stay in this browser.</p>
+      <a class="btn" href="app.html">Open Meant</a>
+    </div>
+  </section>
+</main>
+<footer class="band foot quiet"><p>Meant is a hackathon project. It has not been tested with patients.</p></footer>
+<script src="home.js"></script>
+</body>
+</html>
