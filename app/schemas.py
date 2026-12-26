@@ -44,11 +44,19 @@ class InterpretResponse(BaseModel):
     timing_ms: Timing = Timing()
 
 
+class Correction(BaseModel):
+    """What was recognized earlier, and what the person had really said."""
+
+    heard: str
+    meant: str
+
+
 class SentencesRequest(BaseModel):
     sentence: str = Field(max_length=1000)  # as it stands on the screen
     hypotheses: list[Annotated[str, Field(max_length=2000)]] = Field(min_length=1, max_length=10)
     phrasebook: list[str] = []
     context: str = ""
+    corrections: list[Correction] = []
 
 
 class SentenceOption(BaseModel):
@@ -66,6 +74,25 @@ class HealthResponse(BaseModel):
     ok: bool = True
     asr_ready: bool
     gemini_configured: bool
+    gemini_model: str
+
+
+class Sample(BaseModel):
+    id: int
+    speaker: str
+    text: str  # what the speaker was asked to read
+
+
+class NoteRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=config.MAX_NOTE_CHARS)
+
+
+class Book(BaseModel):
+    """Also the reply expected from Gemini."""
+
+    people: list[str] = []
+    places: list[str] = []
+    phrases: list[str] = []
 
 
 # Replies expected from Gemini

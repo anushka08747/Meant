@@ -88,6 +88,7 @@ def test_locked_words_are_sent_as_fixed_text(gemini):
         "gaps": [{"id": "s1", "heard": ["medicine", "machine", "madison"]}],
         "phrasebook": ["Call my sister"],
         "context": "At home",
+        "corrections": [],
     }
 
 

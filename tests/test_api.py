@@ -5,7 +5,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
-from app import asr, config, pipeline
+from app import asr, config, samples
 from app.main import app
 
 
@@ -25,6 +25,7 @@ def test_health(client):
         "ok": True,
         "asr_ready": True,
         "gemini_configured": False,
+        "gemini_model": config.GEMINI_MODEL,
     }
 
 
@@ -104,3 +105,38 @@ def test_other_sentences(client, gemini):
 
 def test_page_is_served(client):
     assert client.get("/").status_code == 200
+
+
+def test_corrections_reach_gemini(client, gemini):
+    sent = gemini('{"gaps": []}')
+    learned = [{"heard": "my machine", "meant": "my medicine"}]
+    assert post(client, corrections=json.dumps(learned)).status_code == 200
+    assert sent[0]["corrections"] == learned
+    assert post(client, corrections='[{"heard": 1}]').status_code == 422
+
+
+def test_note_is_sorted_and_nothing_is_added(client, gemini):
+    gemini(json.dumps({"people": ["Dr. Okoro", "Dr. Smith"], "places": ["Hill Clinic"], "phrases": ["I need help."]}))
+    body = client.post("/api/book", json={"text": "I see Dr. Okoro at Hill Clinic. I need help."}).json()
+    assert body == {"people": ["Dr. Okoro"], "places": ["Hill Clinic"], "phrases": ["I need help."]}
+
+
+def test_note_without_gemini_becomes_phrases(client):
+    body = client.post("/api/book", json={"text": "I need help. Call Anna!\nThank you"}).json()
+    assert body == {"people": [], "places": [], "phrases": ["I need help.", "Call Anna!", "Thank you"]}
+    assert client.post("/api/book", json={"text": ""}).status_code == 422
+    assert client.post("/api/book", json={"text": "x" * 2001}).status_code == 422
+
+
+def test_samples(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(samples, "CLIPS", tmp_path)
+    assert client.get("/api/samples").json() == []
+    assert client.get("/api/samples/0/audio").status_code == 404
+    path = tmp_path / samples.NAMES[0]
+    path.parent.mkdir()
+    path.with_suffix(".wav").write_bytes(b"RIFF")
+    path.with_suffix(".txt").write_text("Hello there")
+    assert client.get("/api/samples").json() == [{"id": 0, "speaker": "F04", "text": "Hello there"}]
+    assert client.get("/api/samples/0/audio").content == b"RIFF"
+    for bad in ("-1", "99", "..%2f..%2f.env"):
+        assert client.get(f"/api/samples/{bad}/audio").status_code in (404, 422)

@@ -1,7 +1,6 @@
 """FastAPI app. Run with: uvicorn app.main:app"""
 
 import asyncio
-import json
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,12 +8,13 @@ from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import TypeAdapter, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartParser
 
-from app import asr, config, pipeline, schemas, suggest
+from app import asr, config, pipeline, samples, schemas, suggest
 
 log = logging.getLogger("meant")
 STATIC = Path(__file__).parent.parent / "static"
@@ -77,18 +77,18 @@ async def unexpected_error(_: Request, __: Exception):
 @app.get("/api/health")
 async def health() -> schemas.HealthResponse:
     return schemas.HealthResponse(
-        asr_ready=asr.is_ready(), gemini_configured=bool(config.GEMINI_API_KEY)
+        asr_ready=asr.is_ready(),
+        gemini_configured=bool(config.GEMINI_API_KEY),
+        gemini_model=config.GEMINI_MODEL,
     )
 
 
-def _parse_phrasebook(raw: str) -> list[str]:
+def _parse(raw: str, kind: type, message: str) -> list:
+    """Read a form field that holds a JSON list."""
     try:
-        phrases = json.loads(raw or "[]")
-    except ValueError:
-        phrases = None
-    if not isinstance(phrases, list) or not all(isinstance(p, str) for p in phrases):
-        raise HTTPException(422, "The phrasebook must be a list of phrases.")
-    return phrases
+        return TypeAdapter(list[kind]).validate_json(raw or "[]", strict=True)
+    except ValidationError:
+        raise HTTPException(422, message) from None
 
 
 @app.post("/api/interpret")
@@ -96,10 +96,14 @@ async def interpret(
     audio: Annotated[UploadFile, File()],
     context: Annotated[str, Form()] = "",
     phrasebook: Annotated[str, Form()] = "[]",
+    corrections: Annotated[str, Form()] = "[]",
 ) -> schemas.InterpretResponse:
-    phrases = _parse_phrasebook(phrasebook)
+    phrases = _parse(phrasebook, str, "The phrasebook must be a list of phrases.")
+    learned = _parse(corrections, schemas.Correction, "The corrections are not valid.")
     try:
-        return await pipeline.interpret(await audio.read(), audio.filename or "", phrases, context)
+        return await pipeline.interpret(
+            await audio.read(), audio.filename or "", phrases, context, learned
+        )
     except asr.AudioError as error:
         raise HTTPException(400, str(error)) from None
 
@@ -107,9 +111,27 @@ async def interpret(
 @app.post("/api/sentences")
 async def sentences(body: schemas.SentencesRequest) -> schemas.SentencesResponse:
     found, available = await suggest.suggest_sentences(
-        body.sentence, body.hypotheses, body.phrasebook, body.context
+        body.sentence, body.hypotheses, body.phrasebook, body.context, body.corrections
     )
     return schemas.SentencesResponse(sentences=found, suggestions_available=available)
+
+
+@app.post("/api/book")
+async def sort_note(body: schemas.NoteRequest) -> schemas.Book:
+    return (await suggest.sort_note(body.text))[0]
+
+
+@app.get("/api/samples")
+async def list_samples() -> list[schemas.Sample]:
+    return samples.available()
+
+
+@app.get("/api/samples/{sample_id}/audio")
+async def sample_audio(sample_id: int):
+    path = samples.path_of(sample_id)
+    if path is None:
+        raise HTTPException(404, "This clip is not available.")
+    return FileResponse(path, media_type="audio/wav")
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

@@ -6,94 +6,74 @@
 <title>Meant</title>
 <meta name="description" content="A communication aid for people whose speech is hard to understand. It asks about the words it did not catch.">
 <link rel="icon" href="icon.svg">
-<script src="look.js"></script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body class="site">
-<a class="skip" href="#top">Skip to content</a>
-<header class="bar">
-  <a class="brand" href="index.html"><i></i>Meant</a>
-  <a class="btn plain link" href="#how">How it works</a>
-  <a class="btn plain link" href="#promises">Our promises</a>
-  <a class="btn main" href="app.html">Open Meant</a>
-</header>
-<main id="top">
-  <section class="band hero">
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9 6.5v11M15 9v6M19 11v2" stroke-width="2.4"/><path d="M12 18.5h.01" stroke-width="3"/></svg></span>Meant <span class="chip small">Beta</span></a>
+  <a class="link" href="#features">Features</a>
+  <a class="link" href="#how">How it works</a>
+  <a class="btn main slim" href="app.html">Open Meant <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div></header>
+<main id="main">
+  <section class="wrap hero">
     <div>
-      <h1>Your words, not a guess.</h1>
-      <p class="lead">Meant is for people whose speech is hard to understand. Speak, and it asks about the words it didn't catch. Then it says your sentence out loud.</p>
-      <div class="row">
-        <a class="btn main" href="app.html">Start speaking</a>
-        <a class="btn" href="#how">See how it works</a>
+      <p class="chip"><i></i>For speech that is hard to understand</p>
+      <h1>Your words, <span>not a guess.</span></h1>
+      <p class="lead">Most voice tools guess what you meant. Meant finds the word it didn't catch, asks you about it, and then says your sentence out loud.</p>
+      <div class="acts">
+        <a class="btn main" href="app.html">Open Meant <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn" href="app.html#clips">Hear real clips <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <ul class="ticks">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg>Recordings not saved</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg>No account</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg>You confirm every sentence</li>
+      </ul>
+    </div>
+    <div class="window clay" role="group" aria-label="Example of how Meant checks a sentence">
+      <div class="top"><b style="background:#f28b8b"></b><b style="background:#f3cf4f"></b><b style="background:#86dd9c"></b><span class="url">meant / example</span></div>
+      <div class="head"><span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><div><strong>I need my ____ from the kitchen</strong><small>One recording, five listens</small></div><span class="chip warn">1 word to check</span></div>
+      <div class="list">
+        <p class="label"><span>What it heard</span><span class="ok"><i></i>6 of 7 words agree</span></p>
+        <ol class="list" style="padding:0">
+          <li class="row"><span class="disc">1</span><div><strong>Listen 1</strong><small>I need my <em>medicine</em> from the kitchen</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg></li>
+          <li class="row"><span class="disc">2</span><div><strong>Listen 2</strong><small>I need my <em>medicine</em> from the kitchen</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg></li>
+          <li class="row"><span class="disc amber">3</span><div><strong>Listen 3</strong><small>I need my <em>machine</em> from the kitchen</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg></li>
+          <li class="row"><span class="disc">4</span><div><strong>Listen 4</strong><small>I need my <em>medicine</em> from the kitchen</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg></li>
+          <li class="row"><span class="disc amber">5</span><div><strong>Listen 5</strong><small>I need my <em>madison</em> from the kitchen</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg></li>
+          <li class="row"><span class="disc teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg></span><div><strong>Compare</strong><small>Only one word keeps changing</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11v1a9 9 0 1 1-5.3-8.2"/><path d="M8.5 11.5l3 3L21 5"/></svg></li>
+          <li class="row"><span class="disc">?</span><div><strong>Your choice</strong><small>Did you say medicine or machine?</small></div><svg class="wait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg></li>
+        </ol>
       </div>
     </div>
-    <div class="demo clay" id="demo">
-      <p class="quiet">Example. Try it: which word was it?</p>
-      <p class="said" aria-live="polite">I need my <span class="gap" id="demo-gap">?</span> from the kitchen</p>
-      <div class="picks">
-        <button class="btn" type="button" aria-pressed="false">medicine</button>
-        <button class="btn" type="button" aria-pressed="false">machine</button>
-      </div>
-      <p class="note quiet" id="demo-note">Every other word was clear, so you only answer one question.</p>
-    </div>
   </section>
 
-  <section class="band" id="how">
-    <h2>Speak, check, say it</h2>
-    <p>One big button to start. Large choices after that. Take as long as you like.</p>
-    <ol class="steps">
-      <li class="clay">
-        <div class="pic well"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span></div>
-        <h3>Speak your way</h3>
-        <p class="quiet">Tap once to start and once to stop. There is nothing to hold down.</p>
-      </li>
-      <li class="clay">
-        <div class="pic well"><div class="pair"><span>medicine</span><span>machine</span></div></div>
-        <h3>Pick the unclear word</h3>
-        <p class="quiet">Two choices at a time, and two questions at most. You can also type your own word.</p>
-      </li>
-      <li class="clay">
-        <div class="pic well"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></span></div>
-        <h3>Say it out loud</h3>
-        <p class="quiet">Read the sentence, change any word, then tap Speak.</p>
-      </li>
-    </ol>
-  </section>
-
-  <section class="band listens">
-    <div>
-      <h2>It listens five times</h2>
-      <p>Meant turns the same recording into text five times and compares the results. Words that stay the same are kept. Words that keep changing become a question.</p>
-      <p>If too much is unclear, it asks you to say it again.</p>
-    </div>
-    <ol class="heard clay" aria-label="Example of five transcriptions">
-      <li class="well"><span>I need my</span><span class="gap">medicine</span><span>from the kitchen</span></li>
-      <li class="well"><span>I need my</span><span class="gap">medicine</span><span>from the kitchen</span></li>
-      <li class="well"><span>I need my</span><span class="gap">machine</span><span>from the kitchen</span></li>
-      <li class="well"><span>I need my</span><span class="gap">medicine</span><span>from the kitchen</span></li>
-      <li class="well"><span>I need my</span><span class="gap">madison</span><span>from the kitchen</span></li>
-    </ol>
-  </section>
-
-  <section class="band" id="promises">
-    <h2>You always have the last word</h2>
-    <ul class="rules">
-      <li class="clay"><h3>Nothing is said until you tap Speak</h3><p>You see the whole sentence first, every time.</p></li>
-      <li class="clay"><h3>A "not" or a number is never hidden</h3><p>If it heard both "want" and "not want", or "two" and "ten", it shows you both.</p></li>
-      <li class="clay"><h3>Your recording is not saved</h3><p>It is turned into text on the computer running Meant. Only text goes to Google Gemini, which suggests words.</p></li>
-      <li class="clay"><h3>It can still be wrong</h3><p>Meant works better with milder speech differences, and only in English. It is not a medical device, so please check each sentence.</p></li>
+  <section class="wrap part" id="features">
+    <div class="title"><p class="over">Features</p><h2>It asks when it isn't sure</h2><p>And nothing is spoken until you have checked it.</p></div>
+    <ul class="four">
+      <li class="clay"><span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><h3>Listens five times</h3><p>Your recording becomes text five times. Words that match are kept, and words that keep changing become a question.</p></li><li class="clay"><span class="disc teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 13h.01M10.4 8.6a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.5-.7.9"/></svg></span><h3>Asks instead of guessing</h3><p>You get two words to pick from, and two questions at most. You can always type your own word.</p></li><li class="clay"><span class="disc amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><h3>Careful with a "not"</h3><p>If it hears both "want" and "not want", or "two" and "ten", it always shows you both.</p></li><li class="clay"><span class="disc green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h3>Recordings not saved</h3><p>Audio becomes text on the computer running Meant. Only text goes to Google Gemini.</p></li>
     </ul>
   </section>
 
-  <section class="band">
-    <div class="call">
-      <h2>Ready when you are</h2>
-      <p>There is no account to make. Your saved phrases stay in this browser.</p>
-      <a class="btn" href="app.html">Open Meant</a>
-    </div>
+  <section class="wrap part" id="how">
+    <div class="title"><p class="over">How it works</p><h2>From your voice to a clear sentence</h2></div>
+    <ol class="three">
+      <li class="clay"><b aria-hidden="true">01</b><div><h3>Speak your way</h3><p>Tap the circle once to start and once to stop. There is nothing to hold down.</p></div></li><li class="clay"><b aria-hidden="true">02</b><div><h3>Pick the unclear word</h3><p>If a word is in doubt, tap the one you said. If too much is unclear, Meant asks you to try again.</p></div></li><li class="clay"><b aria-hidden="true">03</b><div><h3>Tap to say it</h3><p>Read the whole sentence first. It is spoken aloud only when you tap it.</p></div></li>
+    </ol>
   </section>
+
+  <div class="wrap"><section class="end clay">
+    <span class="mark big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9 6.5v11M15 9v6M19 11v2" stroke-width="2.4"/><path d="M12 18.5h.01" stroke-width="3"/></svg></span>
+    <h2>Ready when you are</h2>
+    <p>Set your colours and voice, or skip straight to speaking. It takes about a minute.</p>
+    <a class="btn main" href="app.html">Open Meant <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section></div>
 </main>
-<footer class="band foot quiet"><p>Meant is a hackathon project. It has not been tested with patients.</p></footer>
-<script src="home.js"></script>
+<footer><div class="wrap">
+  <p>Meant is a hackathon project for English speech. It works better with milder speech differences and can be wrong. It is not a medical device and has not been tested with patients.</p>
+  <a href="app.html#clips">Real clips</a><a href="app.html">Open the app</a>
+</div></footer>
 </body>
 </html>

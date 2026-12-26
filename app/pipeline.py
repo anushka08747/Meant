@@ -19,7 +19,11 @@ def _recognize(data: bytes, filename: str) -> list[Hypothesis]:
 
 
 async def interpret(
-    data: bytes, filename: str, phrasebook: list[str], context: str
+    data: bytes,
+    filename: str,
+    phrasebook: list[str],
+    context: str,
+    corrections: list[schemas.Correction],
 ) -> schemas.InterpretResponse:
     timing = schemas.Timing()
 
@@ -34,7 +38,9 @@ async def interpret(
     options, available = {}, bool(config.GEMINI_API_KEY)
     if result.status == "choose":  # otherwise there is nothing to suggest
         start = time.perf_counter()
-        options, available = await suggest_gaps(result.segments, phrasebook, context)
+        options, available = await suggest_gaps(
+            result.segments, phrasebook, context, corrections
+        )
         timing.suggest = _ms(start)
 
     segments = []

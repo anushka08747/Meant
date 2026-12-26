@@ -1,10 +1,9 @@
-"""The interface in a real browser. Skipped without Playwright and Chrome.
+"""The interface in a real browser. Skipped without Playwright and Chromium.
 
-To run these: pip install playwright. They use the Chrome already installed.
+To run these: pip install playwright, then playwright install chromium.
 """
 
 import json
-import re
 import threading
 import time
 
@@ -14,7 +13,7 @@ pytest.importorskip("playwright")
 uvicorn = pytest.importorskip("uvicorn")
 from playwright.sync_api import Error, expect, sync_playwright
 
-from app import config
+from app import config, samples
 
 # Records what would be spoken, and ends each sentence shortly afterwards.
 FAKE_SPEECH = """
@@ -53,11 +52,10 @@ def browser():
     with sync_playwright() as p:
         try:
             chrome = p.chromium.launch(
-                channel="chrome",
                 args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
             )
         except Error:
-            pytest.skip("Chrome is not installed")
+            pytest.skip("Chromium is not installed")
         yield chrome
         chrome.close()
 
@@ -95,94 +93,128 @@ def spoken(page):
     return [text for text, _ in page.evaluate("window.spoken")]
 
 
+IDLE = "Take your time.We'll ask if we're not sure."
+WHICH = "Which word did you say?"
+CHECK = "Tap it to speak it."
+
+
+def options(page):
+    return page.locator(".pick .big").all_inner_texts()
+
+
+def say(page):
+    page.locator("#say").click()
+    expect(page.locator(".good")).to_contain_text("Spoken")
+
+
 def test_choose_then_speak_then_save(page):
     upload(page, "medicine")
-    heading(page, "One part wasn't clear")
-    assert page.locator("#stage .options .btn").all_inner_texts() == ["medicine", "machine"]
-    expect(page.locator(".speak")).to_be_disabled()
-    expect(page.locator(".speak")).to_have_text("1 word left to check")
-    assert page.locator("[aria-pressed=true]").count() == 0
-    tap(page, "machine")
-    heading(page, "Is this right?")
+    heading(page, WHICH)
+    assert options(page) == ["medicine", "machine"]
+    expect(page.locator(".pick").first).to_contain_text("heard 3 of 5 times")
+    assert page.locator("#say").count() == 0
+    page.keyboard.press("2")
+    heading(page, CHECK)
     assert spoken(page) == []
-    tap(page, "Speak")
-    heading(page, "Speaking")
-    heading(page, "Done")
+    say(page)
     assert page.evaluate("window.spoken") == [["I need my machine from the kitchen.", "test"]]
-    tap(page, "Save this phrase")
-    expect(page.get_by_role("button", name="Phrases (1)")).to_be_visible()
+    expect(page.locator(".good")).to_contain_text("correction kept in this browser")
+    tap(page, "Save to my book")
+    tap(page, "Say something new")
+    tap(page, "Book · 1")
+    expect(page.locator("#stage")).to_contain_text("Private learning · 1")
 
 
 def test_keyboard_only(page):
-    heading(page, "Tap the button and speak")
+    heading(page, IDLE)
     page.keyboard.press("Space")
-    heading(page, "Listening")
+    expect(page.locator("#clock")).to_be_visible()
     page.wait_for_timeout(400)
     page.keyboard.press("Space")
-    heading(page, "One part wasn't clear")
+    heading(page, WHICH)
     page.keyboard.press("1")
-    heading(page, "Is this right?")
-    for _ in range(20):
-        page.keyboard.press("Tab")
-        if page.evaluate("document.activeElement.id") == "speak":
-            break
+    heading(page, CHECK)
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.id") == "say"
     page.keyboard.press("Enter")
-    heading(page, "Done")
+    expect(page.locator(".good")).to_be_visible()
     assert spoken(page) == ["I need my medicine from the kitchen."]
 
 
 def test_something_else(page):
     upload(page, "medicine")
     tap(page, "Something else")
-    expect(page.get_by_role("button", name="madison")).to_be_visible()
-    page.get_by_label("Or type the word").fill("magazine")
+    assert options(page) == ["medicine", "machine", "madison"]
+    page.get_by_label("Or type it").fill("magazine")
     page.keyboard.press("Enter")
-    expect(page.locator(".sentence")).to_contain_text("magazine")
+    expect(page.locator("#say")).to_contain_text("magazine")
 
 
-def test_locked_words_can_be_changed_and_removed(page):
+def test_single_option_is_a_question(page):
+    upload(page, "low_probability")
+    heading(page, "Is this the word you said?")
+    assert options(page) == ["Water"]
+
+
+def test_words_can_be_changed_and_removed(page):
     upload(page, "all_agree")
-    heading(page, "Is this right?")
-    page.get_by_role("button", name="need. Change this word").click()
+    heading(page, CHECK)
+    tap(page, "Change a word")
+    tap(page, "need")
     page.locator("#edit").fill("<b>want</b> all")
     tap(page, "Save")
-    assert page.locator(".sentence b").count() == 0  # shown as text, not as markup
-    page.get_by_role("button", name="all. Change this word").click()
+    assert page.locator(".words b").count() == 0  # shown as text, not as markup
+    tap(page, "all")
     tap(page, "Remove word")
-    tap(page, "Speak")
-    heading(page, "Done")
+    tap(page, "Done")
+    say(page)
     assert spoken(page) == ["I <b>want</b> my medicine."]
+
+
+def test_removing_every_word_leaves_nothing_to_speak(page):
+    page.evaluate("localStorage.meant = JSON.stringify({setupDone: true, book: [{kind: 'phrases', text: 'Hello'}]})")
+    page.reload()
+    tap(page, "Book · 1")
+    tap(page, "Use Hello")
+    tap(page, "Change a word")
+    tap(page, "Hello")
+    tap(page, "Remove word")
+    tap(page, "Done")
+    assert page.locator("#say").count() == 0
 
 
 def test_a_negation_is_asked_about(page):
     upload(page, "negation")
-    heading(page, "One part wasn't clear")
-    assert page.locator("#stage .options .btn").all_inner_texts() == ["not", "No word here"]
+    heading(page, WHICH)
+    assert options(page) == ["not", "No word here"]
 
 
 @pytest.mark.parametrize(
-    "name, text", [("too_unclear", "I didn't catch enough of that"), ("no_speech", "I didn't hear any words")]
+    "name, text",
+    [("too_unclear", "I didn't catch enough of that."), ("no_speech", "I didn't hear any words.")],
 )
 def test_repeat(page, name, text):
     upload(page, name)
     heading(page, text)
-    expect(page.get_by_role("button", name="Try again")).to_be_visible()
+    assert page.locator("#say").count() == 0
+    tap(page, "Try again")
+    expect(page.locator("#clock")).to_be_visible()
 
 
 def test_server_error_then_recovery(page):
     page.route("**/api/interpret", lambda r: r.fulfill(status=400, json={"error": "The audio clip is too long."}))
     upload(page, "medicine")
-    heading(page, "That didn't work")
+    heading(page, "That didn't work.")
     expect(page.locator("#stage")).to_contain_text("The audio clip is too long.")
     page.unroute("**/api/interpret")
     upload(page, "all_agree")
-    heading(page, "Is this right?")
+    heading(page, CHECK)
 
 
 def test_microphone_refused(page):
     page.evaluate("() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('', 'NotAllowedError'); }; }")
     page.locator("#record").click()
-    heading(page, "That didn't work")
+    heading(page, "That didn't work.")
     expect(page.locator("#stage")).to_contain_text("can't use the microphone")
 
 
@@ -190,16 +222,17 @@ def test_cancelled_recording_is_not_sent(page):
     calls = []
     page.on("request", lambda r: calls.append(r.url) if "interpret" in r.url else None)
     page.locator("#record").click()
-    heading(page, "Listening")
+    expect(page.locator("#clock")).to_be_visible()
     tap(page, "Cancel")
-    heading(page, "Tap the button and speak")
+    heading(page, IDLE)
     page.wait_for_timeout(200)
     assert calls == []
 
 
-def test_other_sentences_are_checked_before_speaking(page):
-    page.route("**/api/health", lambda r: r.fulfill(json={"ok": True, "asr_ready": True, "gemini_configured": True}))
-    sentences = [{"text": "I do want my medicine", "changes_critical": True}]
+def with_gemini(page, sentences):
+    """Pretend that Gemini is set up. Returns the requests for sentences."""
+    health = {"ok": True, "asr_ready": True, "gemini_configured": True, "gemini_model": "gemini-3.5-flash-lite"}
+    page.route("**/api/health", lambda r: r.fulfill(json=health))
     sent = []
 
     def reply(route):
@@ -208,37 +241,57 @@ def test_other_sentences_are_checked_before_speaking(page):
 
     page.route("**/api/sentences", reply)
     page.reload()
+    expect(page.locator("#live-pill")).to_have_text("LIVE | Gemini 3.5 Flash Lite")
+    return sent
+
+
+def test_other_sentences_are_checked_before_speaking(page):
+    sent = with_gemini(page, [{"text": "I do want my medicine", "changes_critical": True}])
     expect(page.locator("#stage")).to_contain_text("Only text is sent to Google Gemini")
     upload(page, "all_agree")
     tap(page, "Show other sentences")
-    option = page.get_by_role("button", name=re.compile("I do want my medicine"))
+    option = page.locator("[data-n='1']")
     expect(option).to_contain_text("Careful")
     option.click()
-    heading(page, "Is this right?")
+    expect(page.locator("#say")).to_contain_text("I do want my medicine")
     assert spoken(page) == [] and sent[0]["sentence"] == "I need my medicine."
-    tap(page, "Speak")
-    heading(page, "Done")
+    say(page)
     assert spoken(page) == ["I do want my medicine"]
+
+
+def test_guesses_are_only_shown_on_request(page):
+    sent = with_gemini(page, [{"text": "The boat is here", "changes_critical": False}])
+    upload(page, "too_unclear")
+    heading(page, "I didn't catch enough of that.")
+    assert sent == []
+    tap(page, "Show guesses anyway")
+    page.locator("[data-n='1']").click()
+    heading(page, CHECK)
+    assert spoken(page) == []
 
 
 def test_online_voices_need_permission(page):
     page.evaluate("window.noLocalVoice = true")
     upload(page, "all_agree")
-    expect(page.locator("#speak")).to_be_disabled()
+    expect(page.locator("#say")).to_be_disabled()
     expect(page.locator("#stage")).to_contain_text("No English voice was found on this device")
-    tap(page, "Settings")
+    tap(page, "Start over")
+    tap(page, "Colours, text size and voice")
     tap(page, "Online voices: off")
     tap(page, "Done")
-    expect(page.locator("#speak")).to_be_enabled()
+    upload(page, "all_agree")
+    expect(page.locator("#say")).to_be_enabled()
 
 
-def test_phrases_place_and_clearing(page):
-    tap(page, "Phrases")
-    page.locator("#phrase").fill("Call my sister")
-    page.keyboard.press("Enter")
+def test_book_place_and_clearing(page):
+    tap(page, "Book")
+    page.locator("#note").fill("Call my sister. I live by the park.")
+    tap(page, "Read my note")
+    expect(page.locator("#stage")).to_contain_text("Added 2 to your book.")
+    tap(page, "Remove I live by the park.")
     tap(page, "Done")
-    page.get_by_role("button", name="Place: not set").click()
-    tap(page, "At home")
+    tap(page, "Place: not set")
+    tap(page, "Home")
     tap(page, "Done")
     page.evaluate("""() => {
       window.fields = {};
@@ -246,60 +299,119 @@ def test_phrases_place_and_clearing(page):
       FormData.prototype.append = function (k, v, ...rest) { window.fields[k] = v; return append.call(this, k, v, ...rest); };
     }""")
     upload(page, "medicine")
-    heading(page, "One part wasn't clear")
-    assert page.evaluate("[fields.phrasebook, fields.context]") == ['["Call my sister"]', "At home"]
-    page.get_by_role("button", name="Phrases (1)").click()
-    tap(page, "Call my sister")
-    heading(page, "Is this right?")
+    heading(page, WHICH)
+    assert page.evaluate("[fields.phrasebook, fields.context, fields.corrections]") == ['["Call my sister."]', "Home", "[]"]
+    tap(page, "Start over")
+    tap(page, "Book · 1")
+    tap(page, "Use Call my sister.")
+    heading(page, CHECK)
     assert spoken(page) == []
-    tap(page, "Settings")
+    tap(page, "Start over")
+    tap(page, "Book · 1")
     tap(page, "Clear saved data")
     tap(page, "Tap again to clear everything")
     assert page.evaluate("localStorage.getItem('meant')") is None
 
 
 def test_first_visit_setup(page):
-    page.evaluate("localStorage.clear()")
-    page.goto(page.url)
-    page.evaluate("localStorage.clear()")
     page.add_init_script("localStorage.meant = '{}'")
     page.reload()
-    heading(page, "Which colours are easiest to see?")
-    page.get_by_role("button", name=re.compile("^Night")).click()
-    assert page.evaluate("document.documentElement.dataset.look") == "night"
-    tap(page, "Next")
-    tap(page, "Next")
-    tap(page, "Start using Meant")
-    heading(page, "Tap the button and speak")
+    heading(page, "Colours that are easy on you.")
+    page.locator(".choice", has_text="Daylight").click()
+    assert page.evaluate("document.documentElement.dataset.look") == "daylight"
+    tap(page, "Next: your voice")
+    page.locator(".choice", has_text="Test").click()
+    assert spoken(page) == ["Hello. This is how I sound."]
+    tap(page, "Next: your book")
+    tap(page, "Start speaking")
+    heading(page, IDLE)
 
 
-@pytest.mark.parametrize("look", ["day", "night", "contrast"])
+@pytest.fixture
+def clips(tmp_path, monkeypatch):
+    for name in samples.NAMES[:3]:
+        folder = tmp_path / name.split("/")[0]
+        folder.mkdir(exist_ok=True)
+        (tmp_path / f"{name}.txt").write_text(f"Prompt {name}")
+        (tmp_path / f"{name}.wav").write_bytes(b"RIFF")
+    monkeypatch.setattr(samples, "CLIPS", tmp_path)
+
+
+def test_clips_page(clips, page):
+    tap(page, "Hear real clips")
+    heading(page, "Hear it work on real speech.")
+    expect(page.locator(".clip")).to_have_count(3)
+    clip = page.locator(".clip").nth(1)
+    clip.get_by_role("button", name="Run Meant").click()
+    expect(clip.locator(".ask")).to_have_text(WHICH)
+    clip.locator(".pick").first.click()
+    assert spoken(page) == []
+    clip.locator(".hot").click()
+    expect(page.locator(".good")).to_have_text("✓ Spoken")  # nothing is learned from a clip
+    tap(page, "Back to the clips")
+    expect(page.locator(".clip").nth(1).locator(".hot")).to_be_visible()
+    assert page.evaluate("JSON.parse(localStorage.meant).learned || []") == []
+
+
+def test_clips_page_without_the_dataset(page, monkeypatch, tmp_path):
+    monkeypatch.setattr(samples, "CLIPS", tmp_path)
+    tap(page, "Hear real clips")
+    expect(page.locator("#stage")).to_contain_text("The TORGO clips are not on this computer")
+
+
+CONTRAST = """() => {
+  const rgb = v => (v.match(/[\\d.]+/g) || []).map(Number);
+  const lum = c => { const [r, g, b] = c.slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const low = [];
+  for (const el of document.querySelectorAll("h1, h1 em, h2, p, label, summary, .btn, .pill, .big, .tag, .gap, .soft, strong, .chips button")) {
+    if (!el.offsetHeight || el.id === "live") continue;
+    let at = el, bg;
+    while (at) { bg = rgb(getComputedStyle(at).backgroundColor); if (bg.length === 3 || bg[3] === 1) break; at = at.parentElement; }
+    const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(bg)].sort((x, y) => y - x);
+    const ratio = (a + .05) / (b + .05);
+    if (ratio < 4.5) low.push([el.textContent.slice(0, 30), ratio.toFixed(2)]);
+  }
+  const small = [...document.querySelectorAll("button, summary, input:not([hidden])")].filter(e => e.offsetHeight && e.offsetHeight < 64).map(e => e.textContent);
+  return {low, small};
+}"""
+
+
+@pytest.mark.parametrize("look", ["dusk", "contrast", "daylight"])
 def test_text_contrast_and_target_size(page, look):
-    page.evaluate("l => { document.documentElement.dataset.look = l }", look)
-    page.add_style_tag(content="* { transition: none !important }")
+    page.evaluate("l => { localStorage.meant = JSON.stringify({setupDone: true, look: l, context: 'Home', book: [{kind: 'phrases', text: 'Hi'}]}) }", look)
+    page.reload()
+    assert page.evaluate("document.documentElement.dataset.look") == look
+    clean = {"low": [], "small": []}
+    assert page.evaluate(CONTRAST) == clean
     upload(page, "medicine")
-    heading(page, "One part wasn't clear")
-    result = page.evaluate("""() => {
-      const rgb = v => (v.match(/[\\d.]+/g) || []).map(Number);
-      const lum = c => { const [r, g, b] = c.slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
-      const low = [];
-      for (const el of document.querySelectorAll("h1, h2, p, summary, .btn, .sentence button, .tag, .brand")) {
-        if (!el.offsetHeight || el.id === "live") continue;
-        let at = el, bg;
-        while (at) { bg = rgb(getComputedStyle(at).backgroundColor); if (bg.length === 3 || bg[3] === 1) break; at = at.parentElement; }
-        const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(bg)].sort((x, y) => y - x);
-        const ratio = (a + .05) / (b + .05);
-        if (ratio < 4.5) low.push([el.textContent.slice(0, 30), ratio.toFixed(2)]);
-      }
-      const small = [...document.querySelectorAll("button, summary")].filter(e => e.offsetHeight && e.offsetHeight < 64).map(e => e.textContent);
-      return {low, small};
-    }""")
-    assert result == {"low": [], "small": []}
+    heading(page, WHICH)
+    assert page.evaluate(CONTRAST) == clean
+    page.keyboard.press("1")
+    heading(page, CHECK)
+    assert page.evaluate(CONTRAST) == clean
+    tap(page, "Start over")
+    for name in ("Book · 1", "Colours, text size and voice", "Place: Home"):
+        tap(page, name)
+        assert page.evaluate(CONTRAST) == clean
+        tap(page, "Done")
 
 
-def test_homepage(page, server):
+def test_larger_text_still_fits(page):
+    tap(page, "Colours, text size and voice")
+    tap(page, "Larger text: off")
+    tap(page, "Done")
+    upload(page, "medicine")
+    heading(page, WHICH)
+
+
+@pytest.mark.parametrize("width", [375, 768, 1280])
+def test_homepage(page, server, width):
+    page.set_viewport_size({"width": width, "height": 800})
     page.goto(server)
-    tap(page, "medicine")
-    expect(page.locator("#demo-gap")).to_have_text("medicine")
-    page.get_by_role("link", name="Start speaking").click()
-    heading(page, "Tap the button and speak")
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.get_by_role("link", name="Hear real clips").click()
+    heading(page, "Hear it work on real speech.")
+    page.goto(server)
+    page.get_by_role("link", name="Open Meant").first.click()
+    heading(page, IDLE)
+    page.set_viewport_size({"width": 375, "height": 760})
