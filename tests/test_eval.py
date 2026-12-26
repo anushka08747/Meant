@@ -64,6 +64,8 @@ def test_report_leaves_repeats_out_of_the_kept_clips():
     assert "| A. Whisper only | 33.3% (1 of 3) | 66.7% (4 of 6) |" in text
     assert "| D. Meant, best option (upper limit) | 0.0% (0 of 3) | not applicable |" in text
     assert "asked for a repeat (2 clips, 1 speakers) | 50.0% (1 of 2) |" in text
+    assert "(1 clips) | 100.0% (3 of 3) |" in text
+    assert "every word right | 0.0% (0 of 1) |" in text
     assert "C made more word errors than B" in text  # bad news is reported
     assert "\u2014" not in text
 

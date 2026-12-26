@@ -277,6 +277,8 @@ def report(saved: dict) -> str:
     k = add([m for _, m in kept])
     sample = f"{len(kept)} clips, {len({s for s, _ in kept})} speakers"
     all_sample = f"{len(clips)} clips, {len(speakers)} speakers"
+    r = add([m for _, m in measured if "repeat" in m])
+    needless = sum("repeat" in m and m["A"] == 0 for _, m in measured)
     settings = saved["settings"]
 
     lines = [
@@ -319,6 +321,8 @@ def report(saved: dict) -> str:
         f"| Sentences with no question asked that had an error | {rate(k['ready_wrong'], k['ready'])} |",
         f"| Questions per clip | {k['questions'] / max(k['clips'], 1):.2f} |",
         f"| Clips where Meant asked for a repeat ({all_sample}) | {rate(everything['repeat'], everything['clips'])} |",
+        f"| Words Whisper got wrong on those clips ({r['clips']} clips) | {rate(r['A'], r['words'])} |",
+        f"| Repeats where Whisper alone had every word right | {rate(needless, r['clips'])} |",
         f"| Median processing time ({all_sample}) | {median(c['seconds'] for c in clips):.1f} s |",
         "",
         "A locked word is one that Meant shows without asking about it. The person can still change",
@@ -338,6 +342,8 @@ def report(saved: dict) -> str:
         )
 
     worse = []
+    if r["clips"]:
+        worse.append(f"- Meant gave no sentence on {r['clips']} of {len(clips)} clips. Whisper alone always gives one, right or wrong.")
     for name, label in (("B", "B, the Gemini rewrite,"), ("C", "C, always the first option,"), ("D", "D, the upper limit,")):
         if k[name] > k["A"]:
             worse.append(f"- {label} made more word errors than Whisper alone on the kept clips.")
