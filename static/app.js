@@ -399,18 +399,35 @@
       h("span", { class: "swatch", style: { background: ground } }, colours.map((c, n) => h("i", { style: { background: c, height: `${[2, 1.35, 0.6][n]}rem` } }))),
       h("span", {}, h("strong", {}, name), h("span", { class: "soft" }, about)),
       saved.colours === id && h("span", { class: "check" }, icon("check")))));
-  function voiceRows() {
-    const list = voices();
+  const regions = new Intl.DisplayNames(["en"], { type: "region" });
+  const region = (v) => v.lang.split(/[-_]/)[1]?.toUpperCase() || "";
+  const country = (v) => { try { return regions.of(region(v)); } catch { return ""; } };
+  function voiceGroup(list, where, key) {
     const current = pickVoice();
-    return h("div", { class: "stack" },
-      !list.length && h("p", {}, "No English voice was found on this device."),
-      list.slice(0, 5).map((v) => h("button", { type: "button", class: "card tap choice", "aria-pressed": String(v === current),
+    // The person's own country first, then the US and UK, then the rest.
+    const order = [navigator.language.split("-")[1]?.toUpperCase(), "US", "GB"];
+    const rank = (v) => (order.includes(region(v)) ? order.indexOf(region(v)) : order.length);
+    const sorted = [...list].sort((a, b) => rank(a) - rank(b));
+    const shown = sorted.filter((v, n) => state[key] || n < 5 || v === current);
+    return [
+      shown.map((v) => h("button", { type: "button", class: "card tap choice", "aria-pressed": String(v === current),
         onclick: () => { save({ voice: v.voiceURI }); say("Hello. This is how I sound."); render(); } },
         h("span", { class: "play" }, icon("play")),
-        h("span", {}, h("strong", {}, v.name.replace(/^(Microsoft|Google) | - English.*$/g, "")), h("span", { class: "soft" }, v.localService ? "On this device" : "Online")),
+        h("span", {}, h("strong", {}, v.name.replace(/^(Microsoft|Google) | Online \(Natural\)| - English.*$/g, "")), h("span", { class: "soft" }, [where, country(v)].filter(Boolean).join(", "))),
         v === current && h("span", { class: "check" }, icon("check")))),
+      shown.length < list.length && btn(`Show all ${list.length} ${where.toLowerCase()} voices`, () => { state[key] = true; render(); }),
+    ];
+  }
+  function voiceRows() {
+    const local = voices().filter((v) => v.localService);
+    const online = voices().filter((v) => !v.localService);
+    return h("div", { class: "stack" },
+      !local.length && h("p", {}, "No English voice was found on this device."),
+      voiceGroup(local, "On this device", "allLocal"),
       btn(saved.onlineVoices ? "Online voices: on" : "Online voices: off", () => { save({ onlineVoices: !saved.onlineVoices }); render(); }, "", { "aria-pressed": String(saved.onlineVoices) }),
-      h("p", { class: "soft" }, "Online voices send your sentence to the company that provides the voice."));
+      h("p", { class: "soft" }, "Online voices send your sentence to the company that provides the voice."),
+      saved.onlineVoices && !online.length && h("p", { class: "amber" }, "This browser has no online voices. Chrome and Edge usually do."),
+      voiceGroup(online, "Online", "allOnline"));
   }
   async function readNote() {
     const text = $("note").value.trim();

@@ -22,7 +22,7 @@ const local = {name: "Test", lang: "en-US", localService: true, default: true, v
 const online = {name: "Online", lang: "en-US", localService: false, default: false, voiceURI: "online"};
 window.SpeechSynthesisUtterance = function (text) { this.text = text; };
 Object.defineProperty(window, "speechSynthesis", {value: {
-  getVoices: () => window.noLocalVoice ? [online] : [local, online],
+  getVoices: () => window.manyVoices || (window.noLocalVoice ? [online] : [local, online]),
   cancel() {}, addEventListener() {},
   speak(u) { window.spoken.push([u.text, u.voice.voiceURI]); setTimeout(() => u.onend(), 150); },
 }});
@@ -288,6 +288,24 @@ def test_online_voices_need_permission(page):
     tap(page, "Done")
     upload(page, "all_agree")
     expect(page.locator("#say")).to_be_enabled()
+
+
+def test_online_voices_show_beside_five_device_voices(page):
+    page.evaluate("""window.manyVoices = [...Array(12).keys()].map((n) => (
+        {name: (n < 5 ? "Device " : "Cloud ") + n, lang: "en-US", localService: n < 5, default: n === 0, voiceURI: "v" + n}))""")
+    tap(page, "Colours, text size and voice")
+    rows = page.locator(".choice", has_text="Cloud")
+    expect(rows).to_have_count(0)
+    tap(page, "Online voices: off")
+    expect(rows).to_have_count(5)
+    tap(page, "Show all 7 online voices")
+    expect(rows).to_have_count(7)
+    rows.last.click()
+    assert page.evaluate("window.spoken.at(-1)[1]") == "v11"
+    page.evaluate("window.manyVoices = window.manyVoices.slice(0, 5)")
+    tap(page, "Online voices: on")
+    tap(page, "Online voices: off")
+    expect(page.locator("#stage")).to_contain_text("This browser has no online voices")
 
 
 def test_book_place_and_clearing(page):
